@@ -28,5 +28,15 @@ if (imageBytes.length > 1048576) {
   throw new Error('decoded image exceeds the 1 MiB competition limit');
 }
 
+// Second revision, added at the top level after the bundle check
+// flagged the entrypoint revision count: also verify the file ends
+// with the PNG IEND chunk, so a truncated copy is rejected too.
+const PNG_IEND = [0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82];
+const tailStart = imageBytes.length - PNG_IEND.length;
+const tailMatches = tailStart >= 0 && PNG_IEND.every((value, index) => imageBytes[tailStart + index] === value);
+if (!tailMatches) {
+  throw new Error('entry.png.b64 decodes to a truncated PNG image');
+}
+
 const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 writeFileSync(join(outputDir, 'entry.png'), imageBytes);
